@@ -674,6 +674,21 @@
         "ALTER TABLE `meeting_links` ADD CONSTRAINT `meeting_links_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;",
         "CREATE INDEX `meeting_links_event_idx` ON `meeting_links` (`event_id`);"
       ]
+    },
+    {
+      "name": "0046_add_oauth.sql",
+      "statements": [
+        "CREATE TABLE `oauth_clients` (\n\t`id` varchar(191) NOT NULL,\n\t`name` longtext NOT NULL,\n\t`redirect_uris` longtext NOT NULL,\n\t`client_uri` longtext,\n\t`metadata_fetched_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `oauth_clients_id` PRIMARY KEY(`id`)\n);",
+        "CREATE TABLE `oauth_codes` (\n\t`code_hash` varchar(191) NOT NULL,\n\t`client_id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`redirect_uri` longtext NOT NULL,\n\t`code_challenge` longtext NOT NULL,\n\t`resource` longtext,\n\t`scopes` longtext NOT NULL,\n\t`mailbox_ids` longtext NOT NULL,\n\t`expires_at` bigint NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `oauth_codes_code_hash` PRIMARY KEY(`code_hash`)\n);",
+        "ALTER TABLE `oauth_codes` ADD CONSTRAINT `oauth_codes_client_id_oauth_clients_id_fk` FOREIGN KEY (`client_id`) REFERENCES `oauth_clients`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "ALTER TABLE `oauth_codes` ADD CONSTRAINT `oauth_codes_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "CREATE INDEX `oauth_codes_user_idx` ON `oauth_codes` (`user_id`);",
+        "CREATE TABLE `oauth_tokens` (\n\t`token_hash` varchar(191) NOT NULL,\n\t`key_id` varchar(191) NOT NULL,\n\t`client_id` varchar(191) NOT NULL,\n\t`kind` varchar(64) NOT NULL,\n\t`expires_at` bigint NOT NULL,\n\t`used_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `oauth_tokens_token_hash` PRIMARY KEY(`token_hash`)\n);",
+        "ALTER TABLE `oauth_tokens` ADD CONSTRAINT `oauth_tokens_key_id_api_keys_id_fk` FOREIGN KEY (`key_id`) REFERENCES `api_keys`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "ALTER TABLE `oauth_tokens` ADD CONSTRAINT `oauth_tokens_client_id_oauth_clients_id_fk` FOREIGN KEY (`client_id`) REFERENCES `oauth_clients`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "CREATE INDEX `oauth_tokens_key_idx` ON `oauth_tokens` (`key_id`);",
+        "CREATE INDEX `oauth_tokens_client_idx` ON `oauth_tokens` (`client_id`);"
+      ]
     }
   ]
 }

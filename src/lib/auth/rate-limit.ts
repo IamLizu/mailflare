@@ -39,6 +39,17 @@ export async function allowBookingAttempt(env: CloudflareEnv, request: Request):
 	}
 }
 
+/** Public OAuth endpoints (client registration, token exchange) get a per-client budget per endpoint. */
+export async function allowOAuthAttempt(env: CloudflareEnv, request: Request, endpoint: "register" | "token" | "revoke"): Promise<boolean> {
+	if (!env.LOGIN_RATE_LIMIT) return true;
+	try {
+		return (await env.LOGIN_RATE_LIMIT.limit({ key: `oauth-${endpoint}:${clientRateLimitKey(request)}` })).success;
+	} catch (error) {
+		console.warn("OAuth rate limiter unavailable", error);
+		return true;
+	}
+}
+
 export async function allowLoginAttempt(env: CloudflareEnv, request: Request): Promise<boolean> {
 	if (!env.LOGIN_RATE_LIMIT) return true;
 	try {

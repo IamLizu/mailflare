@@ -74,6 +74,11 @@ export const INTERNAL_TABLES = [
 	"domain_deletions",
 	// The migration ledger of PostgreSQL and MySQL databases.
 	"mailflare_migrations",
+	// OAuth clients, codes and tokens for MCP: short-lived credentials. After a restore,
+	// clients register and sign in again; the grant's `mcp` key itself is in `api_keys`.
+	"oauth_clients",
+	"oauth_codes",
+	"oauth_tokens",
 	// JMAP state counters, also derived: the jmap_messages_* triggers on
 	// `messages` insert and bump a row per mailbox as messages are restored.
 	// Exporting it would make restore fail, since the triggers recreate these

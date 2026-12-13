@@ -27,7 +27,7 @@ import {
 	submitPasskeyMfa,
 } from "./utils";
 
-export function LoginClient({ adding = false }: { adding?: boolean }) {
+export function LoginClient({ adding = false, next }: { adding?: boolean; next?: string }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,14 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const runningRef = useRef(false);
 
   const finish = useCallback((redirect?: string) => {
+    // `next` was validated on the server: it can only be the MCP OAuth consent screen.
+    if (next) {
+      window.location.assign(next);
+      return;
+    }
     router.replace(redirect ?? "/");
     router.refresh();
-  }, [router]);
+  }, [router, next]);
 
   // Offer saved passkeys through the browser's credential picker. This is
   // conditional mediation: it never opens a modal on its own.

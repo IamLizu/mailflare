@@ -719,6 +719,21 @@
         "CREATE UNIQUE INDEX \"meeting_links_request_idx\" ON \"meeting_links\" USING btree (\"user_id\",\"request_id\");",
         "CREATE INDEX \"meeting_links_event_idx\" ON \"meeting_links\" USING btree (\"event_id\");"
       ]
+    },
+    {
+      "name": "0046_add_oauth.sql",
+      "statements": [
+        "CREATE TABLE \"oauth_clients\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"name\" text NOT NULL,\n\t\"redirect_uris\" text NOT NULL,\n\t\"client_uri\" text,\n\t\"metadata_fetched_at\" bigint,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE TABLE \"oauth_codes\" (\n\t\"code_hash\" text PRIMARY KEY NOT NULL,\n\t\"client_id\" text NOT NULL,\n\t\"user_id\" text NOT NULL,\n\t\"redirect_uri\" text NOT NULL,\n\t\"code_challenge\" text NOT NULL,\n\t\"resource\" text,\n\t\"scopes\" text NOT NULL,\n\t\"mailbox_ids\" text NOT NULL,\n\t\"expires_at\" bigint NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "ALTER TABLE \"oauth_codes\" ADD CONSTRAINT \"oauth_codes_client_id_oauth_clients_id_fk\" FOREIGN KEY (\"client_id\") REFERENCES \"public\".\"oauth_clients\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+        "ALTER TABLE \"oauth_codes\" ADD CONSTRAINT \"oauth_codes_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+        "CREATE INDEX \"oauth_codes_user_idx\" ON \"oauth_codes\" USING btree (\"user_id\");",
+        "CREATE TABLE \"oauth_tokens\" (\n\t\"token_hash\" text PRIMARY KEY NOT NULL,\n\t\"key_id\" text NOT NULL,\n\t\"client_id\" text NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"expires_at\" bigint NOT NULL,\n\t\"used_at\" bigint,\n\t\"created_at\" bigint NOT NULL\n);",
+        "ALTER TABLE \"oauth_tokens\" ADD CONSTRAINT \"oauth_tokens_key_id_api_keys_id_fk\" FOREIGN KEY (\"key_id\") REFERENCES \"public\".\"api_keys\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+        "ALTER TABLE \"oauth_tokens\" ADD CONSTRAINT \"oauth_tokens_client_id_oauth_clients_id_fk\" FOREIGN KEY (\"client_id\") REFERENCES \"public\".\"oauth_clients\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+        "CREATE INDEX \"oauth_tokens_key_idx\" ON \"oauth_tokens\" USING btree (\"key_id\");",
+        "CREATE INDEX \"oauth_tokens_client_idx\" ON \"oauth_tokens\" USING btree (\"client_id\");"
+      ]
     }
   ]
 }

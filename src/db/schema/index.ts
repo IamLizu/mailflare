@@ -1888,6 +1888,68 @@ export const mcpKeyMailboxes = sqliteTable("mcp_key_mailboxes", {
 	index("mcp_key_mailboxes_mailbox_idx").on(t.mailboxId),
 ]);
 
+/**
+ * An MCP client that signs in with OAuth (`src/lib/oauth/`): registered dynamically, or an
+ * https client ID metadata document cached here. Not backed up: clients register again.
+ */
+export const oauthClients = sqliteTable("oauth_clients", {
+	id: text("id").primaryKey(),
+	name: text("name").notNull(),
+	/** JSON array of exact redirect URIs. */
+	redirectUris: text("redirect_uris").notNull(),
+	clientUri: text("client_uri"),
+	/** Set for clients whose ID is a metadata document URL; when it was last read. */
+	metadataFetchedAt: timestamp("metadata_fetched_at"),
+	createdAt: timestamp("created_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
+/** A single-use authorization code (stored as its SHA-256), valid for a few minutes. */
+export const oauthCodes = sqliteTable("oauth_codes", {
+	codeHash: text("code_hash").primaryKey(),
+	clientId: text("client_id")
+		.notNull()
+		.references(() => oauthClients.id, { onDelete: "cascade" }),
+	userId: text("user_id")
+		.notNull()
+		.references(() => users.id, { onDelete: "cascade" }),
+	redirectUri: text("redirect_uri").notNull(),
+	codeChallenge: text("code_challenge").notNull(),
+	resource: text("resource"),
+	/** JSON arrays chosen on the consent screen; the MCP key is made when the code is redeemed. */
+	scopes: text("scopes").notNull(),
+	mailboxIds: text("mailbox_ids").notNull(),
+	expiresAt: timestamp("expires_at").notNull(),
+	createdAt: timestamp("created_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
+}, (t) => [index("oauth_codes_user_idx").on(t.userId)]);
+
+/**
+ * Access and refresh tokens (stored as SHA-256) for one OAuth grant. The grant is an `mcp`
+ * API key, so revoking that key in Settings removes every token through the cascade.
+ */
+export const oauthTokens = sqliteTable("oauth_tokens", {
+	tokenHash: text("token_hash").primaryKey(),
+	keyId: text("key_id")
+		.notNull()
+		.references(() => apiKeys.id, { onDelete: "cascade" }),
+	clientId: text("client_id")
+		.notNull()
+		.references(() => oauthClients.id, { onDelete: "cascade" }),
+	kind: text("kind", { enum: ["access", "refresh"] }).notNull(),
+	expiresAt: timestamp("expires_at").notNull(),
+	/** A refresh token is used once; a second use revokes the whole grant. */
+	usedAt: timestamp("used_at"),
+	createdAt: timestamp("created_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
+}, (t) => [
+	index("oauth_tokens_key_idx").on(t.keyId),
+	index("oauth_tokens_client_idx").on(t.clientId),
+]);
+
 export const driveItems = sqliteTable("drive_items", {
 	id: text("id").primaryKey(),
 	ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
