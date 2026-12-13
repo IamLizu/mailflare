@@ -15,6 +15,9 @@ import { HomeHeroActions } from "./home-hero-actions";
 
 export const dynamic = "force-dynamic";
 
+/** LOCAL CHANGE (not upstream): set to false to show the public landing page again. */
+const HOME_PAGE_DISABLED = true;
+
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getHomeBranding();
   return {
@@ -32,6 +35,8 @@ export default async function HomePage() {
   ]);
   // Signed-in users skip the landing page; the inbox restores their last-used mailbox.
   if (sessionUser && !sessionUser.disabled) redirect(await getLandingPath(getEnv(), sessionUser));
+  // LOCAL CHANGE (not upstream): no public landing page; signed-out visitors go straight to login.
+  if (HOME_PAGE_DISABLED) redirect("/login");
 
   // Render the signed-in account from the server response so the header does not
   // wait for hydration and an /api/auth/me round trip before showing it.
