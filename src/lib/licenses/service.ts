@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import packageJson from "../../../package.json";
 import { getDb } from "@/db";
 import { licenseSettings } from "@/db/schema";
-import { LICENSE_PRODUCT_IDS } from "./constants";
+import { LICENSE_GATES_UNLOCKED, LICENSE_PRODUCT_IDS } from "./constants";
 import { callPaymugLicenseApi } from "./paymug";
 import type { LicenseEntitlements, LicensePlan, LicenseStatus, PaymugLicenseAction } from "./types";
 import { hashLicenseKey, normalizeLicensePlan, parseFeatures } from "./utils";
@@ -34,6 +34,19 @@ async function getOrCreateLicenseSettings(env: CloudflareEnv) {
 }
 
 function toLicenseStatus(settings: typeof licenseSettings.$inferSelect): LicenseStatus {
+	if (LICENSE_GATES_UNLOCKED) {
+		return {
+			plan: "team",
+			state: "active",
+			features: parseFeatures(settings.features),
+			seatLimit: null,
+			instanceId: settings.instanceId,
+			instanceUrl: settings.instanceUrl,
+			active: true,
+			activatedAt: settings.activatedAt,
+			validatedAt: settings.validatedAt,
+		};
+	}
 	const active = settings.state === "active" && (settings.plan === "pro" || settings.plan === "team");
 	return {
 		plan: active ? settings.plan : "community",
