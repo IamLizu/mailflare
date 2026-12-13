@@ -3,15 +3,28 @@ const PREVIEW_AVATAR_EDGE = 16;
 const ALLOWED_SOURCE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 export const MAX_SOURCE_AVATAR_SIZE = 10 * 1024 * 1024;
 
-function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+type AvatarOutputType = "image/webp" | "image/jpeg";
+let outputType: AvatarOutputType | null = null;
+
+/** Safari and every iOS browser can show WebP but cannot encode it from a canvas; those get JPEG. */
+function avatarOutputType(): AvatarOutputType {
+	if (!outputType) {
+		const probe = document.createElement("canvas");
+		probe.width = probe.height = 1;
+		outputType = probe.toDataURL("image/webp").startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
+	}
+	return outputType;
+}
+
+function canvasBlob(canvas: HTMLCanvasElement, type: AvatarOutputType, quality: number): Promise<Blob> {
 	return new Promise((resolve, reject) => {
 		canvas.toBlob((blob) => {
-			if (!blob || blob.type !== "image/webp") {
+			if (!blob || blob.type !== type) {
 				reject(new Error("Unable to process this image"));
 				return;
 			}
 			resolve(blob);
-		}, "image/webp", quality);
+		}, type, quality);
 	});
 }
 
@@ -22,10 +35,16 @@ async function resizeAvatar(image: ImageBitmap, maxEdge: number, quality: number
 	canvas.height = Math.max(1, Math.round(image.height * scale));
 	const context = canvas.getContext("2d");
 	if (!context) throw new Error("Unable to process this image");
+	const type = avatarOutputType();
+	if (type === "image/jpeg") {
+		// JPEG has no transparency: paint transparent areas white instead of black.
+		context.fillStyle = "#fff";
+		context.fillRect(0, 0, canvas.width, canvas.height);
+	}
 	context.imageSmoothingEnabled = true;
 	context.imageSmoothingQuality = "high";
 	context.drawImage(image, 0, 0, canvas.width, canvas.height);
-	return canvasBlob(canvas, quality);
+	return canvasBlob(canvas, type, quality);
 }
 
 export async function appendOptimizedAvatar(form: FormData, source: File): Promise<void> {
@@ -42,8 +61,9 @@ export async function appendOptimizedAvatar(form: FormData, source: File): Promi
 			resizeAvatar(image, FULL_AVATAR_EDGE, 0.85),
 			resizeAvatar(image, PREVIEW_AVATAR_EDGE, 0.7),
 		]);
-		form.set("file", full, "avatar.webp");
-		form.set("preview", preview, "avatar-preview.webp");
+		const extension = full.type === "image/jpeg" ? "jpg" : "webp";
+		form.set("file", full, `avatar.${extension}`);
+		form.set("preview", preview, `avatar-preview.${extension}`);
 	} finally {
 		image.close();
 	}
